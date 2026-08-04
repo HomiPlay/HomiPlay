@@ -1,4 +1,4 @@
-# HomiPlay Web Server
+# HomiPlay
 
 [繁體中文](#繁體中文) | [English](#english)
 
@@ -6,72 +6,92 @@
 
 ## 繁體中文
 
-HomiPlay Web Server Docker image 透過 Nginx 提供 Web UI、HTTPS 與 HTTP redirect，並啟動 HomiPlay daemon。
+本頁說明 HomiPlay Installer 與 Web Server Docker 的下載、平台選擇與部署方式。
 
-### Image
+### Installers
 
-- Image：`ghcr.io/homiplay/homiplay-webserver`
-- 建議版本：`1.1.5`
-- 支援平台：`linux/amd64`、`linux/arm64`
-- Visibility：Private
-- Registry：GitHub Container Registry（GHCR）
-- Multi-platform index digest：`sha256:7675e2ef4a08935210621e17175a818922ef72f37ea8de809ce5c373872b7d96`
-- linux/amd64 manifest：`sha256:6ef9747464e5228d82feec66f7633e6dad5833a2aec3bfeebdd2530eec3b8e02`
-- linux/arm64 manifest：`sha256:0c068830110975557cbdf7bd4ad2700c5f2febb9f95b1c6368cfaf84771cedc4`
+請從 [GitHub Releases](https://github.com/HomiPlay/HomiPlay/releases/latest) 開啟最新穩定版本。每次新版本發布時，Release tag 與檔名會帶入新版本號；只要維持既有命名規則，本 README 不需要因版本更新而修改。
 
-Image 已包含 Web Server daemon、Nginx、entrypoint 與必要 runtime。部署機不需要另外複製 HomiPlay 原始碼或 `.deb`。
+Installer 命名格式：
 
-### 系統需求
+| Installer | 作業系統 | CPU 架構 | 適用設備 |
+| --- | --- | --- | --- |
+| `HomiPlay-<VERSION>-Installer-AMD64.pkg` | macOS | Intel x86_64 / AMD64 | Intel Mac |
+| `HomiPlay-<VERSION>-Installer-ARM64.pkg` | macOS | Apple Silicon ARM64 | M 系列及後續 Apple Silicon Mac |
+| `HomiPlay-<VERSION>-Installer-AMD64.msi` | Windows | x86_64 / AMD64 / x64 | 一般 Intel 或 AMD Windows PC |
+| `HomiPlay-<VERSION>-Installer-ARM64.msi` | Windows | ARM64 | Windows ARM 電腦 |
+| `HomiPlay-<VERSION>-Installer-AMD64.deb` | Linux Desktop | x86_64 / AMD64 | Ubuntu/Debian Desktop x86_64 |
+| `HomiPlay-<VERSION>-Installer-ARM64.deb` | Linux Desktop | ARM64 / aarch64 | Ubuntu/Debian Desktop ARM64 |
+
+選擇規則：
+
+- Intel Mac 使用 `AMD64.pkg`；Apple Silicon Mac 使用 `ARM64.pkg`。
+- 一般 Intel/AMD Windows 電腦使用 `AMD64.msi`；Windows ARM 使用 `ARM64.msi`。
+- Linux Desktop 依 CPU 架構選擇 `AMD64.deb` 或 `ARM64.deb`。
+- `AMD64` 也常寫作 `x86_64` 或 `x64`；`ARM64` 也常寫作 `aarch64`。
+- 以上 Linux `.deb` 是 Desktop installer，不是 Web Server installer。
+
+下載特定版本時，把 `<release-version>` 替換成 GitHub Release 顯示的版本號，不含前面的 `v`：
+
+~~~bash
+export HOMIPLAY_VERSION="<release-version>"
+
+curl -fLO "https://github.com/HomiPlay/HomiPlay/releases/download/v${HOMIPLAY_VERSION}/HomiPlay-${HOMIPLAY_VERSION}-Installer-AMD64.pkg"
+~~~
+
+下載後請依 GitHub Release 頁面提供的 SHA-256 值驗證檔案：
+
+~~~bash
+shasum -a 256 HomiPlay-${HOMIPLAY_VERSION}-Installer-AMD64.pkg
+~~~
+
+未來發布新版本時，請直接進入 [latest Release](https://github.com/HomiPlay/HomiPlay/releases/latest) 選擇對應檔案；不需要修改本 README。
+
+### Web Server Docker
+
+Web Server 不使用 GitHub Release 的 Linux `.deb`，而是使用獨立 GHCR multi-platform image：
+
+~~~text
+ghcr.io/homiplay/homiplay-webserver:<VERSION>
+Platforms: linux/amd64, linux/arm64
+~~~
+
+部署機需求：
 
 - Docker Engine 與 Docker Compose plugin
 - amd64 或 arm64 Linux host
 - 可使用 `privileged` container，因為 HomiPlay Web Server 需要 iptables/NAT
-- 部署機能連線 `ghcr.io`
+- 能連線 `ghcr.io`
 - GitHub classic PAT，至少具備 `read:packages` scope
 - GitHub 帳號對 private package 具有讀取權限
 
-### 1. 登入 GHCR
-
-在 NAS 或部署機上互動式輸入 read-only token：
+登入並拉取指定版本：
 
 ~~~bash
 read -s GHCR_READ_TOKEN
 printf '%s' "$GHCR_READ_TOKEN" | docker login ghcr.io \
   -u <GitHub username> --password-stdin
 unset GHCR_READ_TOKEN
+
+export HOMIPLAY_VERSION="<release-version>"
+docker pull "ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}"
 ~~~
 
-部署機只需要 `read:packages`，不要使用或保存 `write:packages` token。不要把 token 寫入 compose file、shell script、Git history 或 log。
+不要把 `write:packages` token 放在部署機。正式部署優先使用固定版本 tag，不要只依賴浮動的 `latest`。
 
-### 2. 拉取固定版本
-
-Docker host 會自動選擇自身架構的 manifest：
+需要 digest pinning 時，先查看該版本的 registry digest：
 
 ~~~bash
-docker pull ghcr.io/homiplay/homiplay-webserver:1.1.5
+docker buildx imagetools inspect "ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}"
+docker pull "ghcr.io/homiplay/homiplay-webserver@sha256:<verified-index-digest>"
 ~~~
 
-需要明確指定平台時：
-
-~~~bash
-docker pull --platform linux/amd64 ghcr.io/homiplay/homiplay-webserver:1.1.5
-docker pull --platform linux/arm64 ghcr.io/homiplay/homiplay-webserver:1.1.5
-~~~
-
-需要固定整個 multi-platform image index 時：
-
-~~~bash
-docker pull ghcr.io/homiplay/homiplay-webserver@sha256:7675e2ef4a08935210621e17175a818922ef72f37ea8de809ce5c373872b7d96
-~~~
-
-### 3. 使用 Docker Compose
-
-建立或更新 `compose.yaml`：
+Docker Compose 範例：
 
 ~~~yaml
 services:
   homiplay:
-    image: ghcr.io/homiplay/homiplay-webserver:1.1.5
+    image: ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}
     container_name: homiplay
     restart: unless-stopped
     privileged: true
@@ -93,67 +113,23 @@ volumes:
   homiplay-nginx-ssl:
 ~~~
 
-啟動：
+啟動與驗證：
 
 ~~~bash
 docker compose pull
 docker compose up -d
 docker compose ps
 docker compose logs --tail=200 homiplay
-~~~
 
-Volumes 用途：
-
-- `/var/lib/homiplay`：Web Server runtime data
-- `/var/log/homiplay`：HomiPlay logs
-- `/etc/nginx/ssl`：HTTPS certificate；重建 container 時應保留
-
-不需要把 `.deb` 複製到部署機；package 已經包含在 image 中。
-
-### 4. Port、HTTPS 與部署驗證
-
-| Port | 用途 |
-| --- | --- |
-| 18080 | HTTP；會 redirect 到 HTTPS |
-| 18443 | HTTPS Web UI |
-| 18081 | HomiPlay daemon management port，僅供 container 內 Nginx proxy |
-
-驗證：
-
-~~~bash
 curl -I http://<NAS_IP>:18080/
 curl -k -I https://<NAS_IP>:18443/
 docker exec homiplay nginx -t
 docker exec homiplay pgrep -af 'homiplay|nginx'
-docker compose logs --tail=200 homiplay
 ~~~
 
-預期 HTTP 18080 回傳 301、HTTPS 18443 回傳 200、`nginx -t` 成功，並且 process list 同時看到 HomiPlay daemon 與 Nginx。若 logs 顯示 iptables backend 不可用，Home Center NAT 可能無法正常運作。
+預期 HTTP 18080 回傳 301 並 redirect 到 HTTPS 18443，HTTPS 18443 回傳 200，`nginx -t` 成功，process list 同時看到 HomiPlay daemon 與 Nginx。
 
-首次啟動若 SSL volume 沒有 certificate，entrypoint 會產生 self-signed certificate。Production 環境應使用正式 certificate，或在前方配置可信任的 reverse proxy。不要把 18081 直接公開到外部網路。
-
-### 5. 升級、回滾與安全
-
-升級前先記錄目前版本與 digest：
-
-~~~bash
-docker image inspect ghcr.io/homiplay/homiplay-webserver:1.1.5 --format '{{.RepoDigests}}'
-~~~
-
-升級到新固定 tag 時，修改 `compose.yaml` 的 image，再執行：
-
-~~~bash
-docker compose pull
-docker compose up -d
-~~~
-
-異常時改回上一個已驗證的固定 tag 或 digest。不要用 `latest` 作為回滾依據。
-
-- 發布端使用 `write:packages`；部署端使用 `read:packages`
-- Token 只透過 `read -s` 互動式輸入，不要寫入檔案或命令列參數
-- 不要把 SSH private key、GitHub password、PAT、cookie 或 session token 寫入 repository
-- `privileged` container 具有較高權限；啟用前確認 NAS Docker policy、firewall 與 kernel
-- HTTPS 使用 self-signed certificate 時，不要把忽略 TLS 驗證當成長期 production 解法
+首次啟動若 SSL volume 沒有 certificate，entrypoint 會產生 self-signed certificate。Production 環境應使用正式 certificate 或可信任的 reverse proxy。不要把 18081 直接公開到外部網路。
 
 [切換到 English](#english)
 
@@ -161,72 +137,92 @@ docker compose up -d
 
 ## English
 
-HomiPlay Web Server Docker image provides the Web UI, HTTPS, and HTTP redirect through Nginx, and starts the HomiPlay daemon.
+This page explains how to select, download, and deploy HomiPlay Installers and the Web Server Docker image.
 
-### Image
+### Installers
 
-- Image: `ghcr.io/homiplay/homiplay-webserver`
-- Recommended version: `1.1.5`
-- Supported platforms: `linux/amd64`, `linux/arm64`
-- Visibility: Private
-- Registry: GitHub Container Registry (GHCR)
-- Multi-platform index digest: `sha256:7675e2ef4a08935210621e17175a818922ef72f37ea8de809ce5c373872b7d96`
-- linux/amd64 manifest: `sha256:6ef9747464e5228d82feec66f7633e6dad5833a2aec3bfeebdd2530eec3b8e02`
-- linux/arm64 manifest: `sha256:0c068830110975557cbdf7bd4ad2700c5f2febb9f95b1c6368cfaf84771cedc4`
+Open the [latest GitHub Release](https://github.com/HomiPlay/HomiPlay/releases/latest) to download the current stable version. Each release tag and asset filename carries its own version. As long as future releases keep the naming convention below, this README does not need to be edited for each new version.
 
-The image includes the Web Server daemon, Nginx, entrypoint, and required runtime. Deployment hosts do not need HomiPlay source code or the `.deb` package.
+Installer naming convention:
 
-### Requirements
+| Installer | Operating system | CPU architecture | Intended device |
+| --- | --- | --- | --- |
+| `HomiPlay-<VERSION>-Installer-AMD64.pkg` | macOS | Intel x86_64 / AMD64 | Intel Mac |
+| `HomiPlay-<VERSION>-Installer-ARM64.pkg` | macOS | Apple Silicon ARM64 | M-series and later Apple Silicon Mac |
+| `HomiPlay-<VERSION>-Installer-AMD64.msi` | Windows | x86_64 / AMD64 / x64 | Standard Intel or AMD Windows PC |
+| `HomiPlay-<VERSION>-Installer-ARM64.msi` | Windows | ARM64 | Windows on ARM computer |
+| `HomiPlay-<VERSION>-Installer-AMD64.deb` | Linux Desktop | x86_64 / AMD64 | Ubuntu/Debian Desktop x86_64 |
+| `HomiPlay-<VERSION>-Installer-ARM64.deb` | Linux Desktop | ARM64 / aarch64 | Ubuntu/Debian Desktop ARM64 |
+
+Selection rules:
+
+- Use `AMD64.pkg` on an Intel Mac and `ARM64.pkg` on an Apple Silicon Mac.
+- Use `AMD64.msi` on a standard Intel/AMD Windows PC and `ARM64.msi` on Windows ARM.
+- On Linux Desktop, choose `AMD64.deb` or `ARM64.deb` according to the CPU architecture.
+- `AMD64` is also called `x86_64` or Windows `x64`; `ARM64` is also called `aarch64`.
+- These Linux `.deb` files are Desktop installers, not Web Server installers.
+
+To download a specific version, replace `<release-version>` with the version shown by the GitHub Release, without the leading `v`:
+
+~~~bash
+export HOMIPLAY_VERSION="<release-version>"
+
+curl -fLO "https://github.com/HomiPlay/HomiPlay/releases/download/v${HOMIPLAY_VERSION}/HomiPlay-${HOMIPLAY_VERSION}-Installer-AMD64.pkg"
+~~~
+
+Verify the downloaded file with the SHA-256 value shown on that GitHub Release page:
+
+~~~bash
+shasum -a 256 HomiPlay-${HOMIPLAY_VERSION}-Installer-AMD64.pkg
+~~~
+
+For future versions, open the [latest Release](https://github.com/HomiPlay/HomiPlay/releases/latest) and select the matching asset; no README change is required.
+
+### Web Server Docker
+
+Web Server Linux `.deb` files are intentionally separate from GitHub Release installers. Deploy Web Server from the GHCR multi-platform image:
+
+~~~text
+ghcr.io/homiplay/homiplay-webserver:<VERSION>
+Platforms: linux/amd64, linux/arm64
+~~~
+
+Deployment requirements:
 
 - Docker Engine and Docker Compose plugin
 - An amd64 or arm64 Linux host
 - Permission to run a `privileged` container because HomiPlay Web Server uses iptables/NAT
 - Network access to `ghcr.io`
 - A GitHub classic PAT with at least the `read:packages` scope
-- GitHub account access to this private package
+- GitHub account access to the private package
 
-### 1. Log in to GHCR
-
-Enter a read-only token interactively on the NAS or deployment host:
+Log in and pull a fixed version:
 
 ~~~bash
 read -s GHCR_READ_TOKEN
 printf '%s' "$GHCR_READ_TOKEN" | docker login ghcr.io \
   -u <GitHub username> --password-stdin
 unset GHCR_READ_TOKEN
+
+export HOMIPLAY_VERSION="<release-version>"
+docker pull "ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}"
 ~~~
 
-The deployment host only needs `read:packages`. Do not use or store a `write:packages` token there. Never put tokens in compose files, shell scripts, Git history, or logs.
+Do not store a `write:packages` token on a deployment host. Prefer a fixed version tag for production; do not rely only on the floating `latest` tag.
 
-### 2. Pull a fixed version
-
-Docker automatically selects the manifest for the host architecture:
+For digest pinning, inspect the registry digest for the selected version:
 
 ~~~bash
-docker pull ghcr.io/homiplay/homiplay-webserver:1.1.5
+docker buildx imagetools inspect "ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}"
+docker pull "ghcr.io/homiplay/homiplay-webserver@sha256:<verified-index-digest>"
 ~~~
 
-To select a platform explicitly:
-
-~~~bash
-docker pull --platform linux/amd64 ghcr.io/homiplay/homiplay-webserver:1.1.5
-docker pull --platform linux/arm64 ghcr.io/homiplay/homiplay-webserver:1.1.5
-~~~
-
-To pin the complete multi-platform image index:
-
-~~~bash
-docker pull ghcr.io/homiplay/homiplay-webserver@sha256:7675e2ef4a08935210621e17175a818922ef72f37ea8de809ce5c373872b7d96
-~~~
-
-### 3. Deploy with Docker Compose
-
-Create or update `compose.yaml`:
+Docker Compose example:
 
 ~~~yaml
 services:
   homiplay:
-    image: ghcr.io/homiplay/homiplay-webserver:1.1.5
+    image: ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}
     container_name: homiplay
     restart: unless-stopped
     privileged: true
@@ -248,66 +244,22 @@ volumes:
   homiplay-nginx-ssl:
 ~~~
 
-Start the service:
+Start and verify:
 
 ~~~bash
 docker compose pull
 docker compose up -d
 docker compose ps
 docker compose logs --tail=200 homiplay
-~~~
 
-Volume purposes:
-
-- `/var/lib/homiplay`: Web Server runtime data
-- `/var/log/homiplay`: HomiPlay logs
-- `/etc/nginx/ssl`: HTTPS certificate; keep this volume when recreating the container
-
-Do not copy the `.deb` package to the deployment host; it is already included in the image.
-
-### 4. Ports, HTTPS, and deployment verification
-
-| Port | Purpose |
-| --- | --- |
-| 18080 | HTTP; redirects to HTTPS |
-| 18443 | HTTPS Web UI |
-| 18081 | HomiPlay daemon management port, proxied only through Nginx inside the container |
-
-Verify the deployment:
-
-~~~bash
 curl -I http://<NAS_IP>:18080/
 curl -k -I https://<NAS_IP>:18443/
 docker exec homiplay nginx -t
 docker exec homiplay pgrep -af 'homiplay|nginx'
-docker compose logs --tail=200 homiplay
 ~~~
 
-Expected results: HTTP 18080 returns 301, HTTPS 18443 returns 200, `nginx -t` succeeds, and the process list contains both the HomiPlay daemon and Nginx. If logs report that no iptables backend is available, Home Center NAT may not work.
+Expected results: HTTP 18080 returns 301 and redirects to HTTPS 18443, HTTPS 18443 returns 200, `nginx -t` succeeds, and the process list contains both the HomiPlay daemon and Nginx.
 
-On first start, the entrypoint creates a self-signed certificate when the SSL volume has no certificate. Production deployments should use a trusted certificate or a trusted reverse proxy. Do not expose port 18081 directly to the public network.
+On first start, the entrypoint creates a self-signed certificate when the SSL volume has no certificate. Production deployments should use a trusted certificate or reverse proxy. Do not expose port 18081 directly to the public network.
 
-### 5. Upgrade, rollback, and security
-
-Record the current version and digest before upgrading:
-
-~~~bash
-docker image inspect ghcr.io/homiplay/homiplay-webserver:1.1.5 --format '{{.RepoDigests}}'
-~~~
-
-To upgrade, change the image in `compose.yaml` to a new fixed tag and run:
-
-~~~bash
-docker compose pull
-docker compose up -d
-~~~
-
-If the new version is unhealthy, change back to a previously verified fixed tag or digest. Do not use `latest` as a rollback reference.
-
-- Use `write:packages` on the publishing side and `read:packages` on deployment hosts
-- Enter tokens only through interactive `read -s`; never store them in files or command-line arguments
-- Never put SSH private keys, GitHub passwords, PATs, cookies, or session tokens in the repository
-- `privileged` containers have elevated access; review NAS Docker policy, firewall, and kernel requirements
-- Do not treat disabled TLS verification for a self-signed certificate as a long-term production solution
-
-[切換到繁體中文](#繁體中文)
+[Switch to Traditional Chinese](#繁體中文)
