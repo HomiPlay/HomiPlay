@@ -6,6 +6,34 @@
 
 ## 繁體中文
 
+### HomiPlay 是什麼？
+
+HomiPlay 是跨平台的安全遠端連線工具，讓你把家中與外部的個人裝置連成可安全使用的私有網路。登入同一個 HomiPlay 帳號後，你可以從外部連回家中電腦、NAS、家庭伺服器與其他區域網路設備；連線透過 HomiPlay 加密通道，不必把服務公開到 Internet，也不必自行設定固定 IP、Port Forwarding 或維護傳統 VPN。
+
+### 可以做什麼？
+
+- **遠端桌面**：從外部操作家中電腦，適合遠端工作、技術支援、電腦管理與遠端遊戲。
+- **Terminal**：遠端執行指令、維護家中服務與處理系統工作。
+- **File Transfer**：在個人裝置之間傳送檔案。
+- **Services**：自動整理遠端裝置上的 NAS 管理頁、媒體伺服器、印表機等服務，直接從列表開啟，不必記住 IP 與 Port。
+- **Home Center**：指定家中一台已安裝 HomiPlay 的裝置作為家中網路入口；開啟 Protect by Home Center 後，可存取無法安裝 HomiPlay 的 NAS、印表機、PlayStation、Xbox 等區域網路設備。
+
+### 怎麼使用？
+
+1. 在外部裝置與家中電腦安裝對應的 HomiPlay Installer；若需要家中長時間在線的節點，可在 NAS 或常駐 Linux 主機部署本 README 後面的 Web Server Docker。
+2. 在所有裝置登入同一個 HomiPlay 帳號。
+3. 直接使用 Remote Desktop、Terminal 或 File Transfer；需要存取家中網路時，指定 Home Center，並在外部裝置開啟 Protect by Home Center。
+4. 要使用家中服務時，從 Services 找到對應的服務並開啟；服務連線會走 HomiPlay 加密通道。
+
+### 適合哪些使用場景？
+
+- 外出時遠端工作、操作家中電腦或存取檔案。
+- 管理 NAS、家庭伺服器、自架服務、印表機與其他區域網路設備。
+- 從外部連線到無法安裝 HomiPlay 的 PlayStation、Xbox 等遊戲主機，延續家中的遊戲體驗。
+- 透過家中節點使用家庭網路，不必公開內部服務或自行維護複雜的 VPN 設定。
+
+Free 與 Pro 的最新功能、限制與方案，請參考 [HomiPlay Pro](https://homiplay.io/pro/)；本 README 只說明產品用途與部署方法。
+
 本頁說明 HomiPlay Installer 與 Web Server Docker 的下載、平台選擇與部署方式。
 
 ### Installers
@@ -136,6 +164,34 @@ docker exec homiplay pgrep -af 'homiplay|nginx'
 ---
 
 ## English
+
+### What is HomiPlay?
+
+HomiPlay is a cross-platform secure remote access tool that connects your home and personal devices into a private network you can use safely from anywhere. Sign in with the same HomiPlay account to reach home computers, NAS devices, home servers and other LAN devices from outside your home. Connections use HomiPlay's encrypted tunnel, so you do not need to expose services to the public Internet, configure port forwarding or maintain a traditional VPN yourself.
+
+### What can you do with it?
+
+- **Remote Desktop**: control a home computer from outside for remote work, support, administration and remote gaming.
+- **Terminal**: run commands remotely, maintain home services and handle system tasks.
+- **File Transfer**: move files between your personal devices.
+- **Services**: discover NAS admin pages, media servers, printers and other services on a remote device, then open them without remembering IP addresses or ports.
+- **Home Center**: designate a HomiPlay device at home as the gateway into your home network. With Protect by Home Center enabled on another device, reach LAN devices that cannot install HomiPlay, including NAS devices, printers, PlayStation and Xbox consoles.
+
+### How do you use it?
+
+1. Install the appropriate HomiPlay Installer on your outside device and home computer; for an always-on home node, deploy the Web Server Docker described later in this README on a NAS or Linux host.
+2. Sign in to the same HomiPlay account on all devices.
+3. Use Remote Desktop, Terminal or File Transfer directly. To reach your home network, choose a Home Center and enable Protect by Home Center on the outside device.
+4. To use a home service, find it in Services and open it; the connection runs through HomiPlay's encrypted tunnel.
+
+### Where is it useful?
+
+- Remote work, home-computer access and file access while travelling or away from home.
+- Managing a NAS, home server, self-hosted service, printer or other LAN device.
+- Reaching PlayStation, Xbox and other consoles that cannot install HomiPlay, so you can continue playing from outside home.
+- Using your home network without publishing internal services or maintaining a complex VPN setup yourself.
+
+For current Free vs. Pro features, limits and plan details, see [HomiPlay Pro](https://homiplay.io/pro/). This README focuses on product usage and deployment.
 
 This page explains how to select, download, and deploy HomiPlay Installers and the Web Server Docker image.
 
