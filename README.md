@@ -40,6 +40,8 @@ Free 與 Pro 的最新功能、限制與方案，請參考 [HomiPlay Pro](https:
 
 請從 [GitHub Releases](https://github.com/HomiPlay/HomiPlay/releases/latest) 開啟最新穩定版本。每次新版本發布時，Release tag 與檔名會帶入新版本號；只要維持既有命名規則，本 README 不需要因版本更新而修改。
 
+本 repository 與 GHCR package 都是 Public，GitHub Release assets 與 Docker image 可直接下載，不需要 GitHub login 或 token。
+
 Installer 命名格式：
 
 | Installer | 作業系統 | CPU 架構 | 適用設備 |
@@ -90,22 +92,16 @@ Platforms: linux/amd64, linux/arm64
 - amd64 或 arm64 Linux host
 - 可使用 `privileged` container，因為 HomiPlay Web Server 需要 iptables/NAT
 - 能連線 `ghcr.io`
-- GitHub classic PAT，至少具備 `read:packages` scope
-- GitHub 帳號對 private package 具有讀取權限
+- GHCR package 為 Public，不需要 GitHub login、PAT 或 `read:packages` token
 
-登入並拉取指定版本：
+直接拉取指定版本：
 
 ~~~bash
-read -s GHCR_READ_TOKEN
-printf '%s' "$GHCR_READ_TOKEN" | docker login ghcr.io \
-  -u <GitHub username> --password-stdin
-unset GHCR_READ_TOKEN
-
 export HOMIPLAY_VERSION="<release-version>"
 docker pull "ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}"
 ~~~
 
-不要把 `write:packages` token 放在部署機。正式部署優先使用固定版本 tag，不要只依賴浮動的 `latest`。
+GHCR package 為 Public，因此下載與部署不需要 GitHub login 或 token。正式部署優先使用固定版本 tag，不要只依賴浮動的 `latest`。
 
 需要 digest pinning 時，先查看該版本的 registry digest：
 
@@ -116,7 +112,7 @@ docker pull "ghcr.io/homiplay/homiplay-webserver@sha256:<verified-index-digest>"
 
 Docker run 範例：
 
-以下範例使用 Linux host network，因此不需要 `-p`；請先完成 GHCR login，並把 `<release-version>` 替換成要部署的固定版本：
+以下範例使用 Linux host network，因此不需要 `-p`；請把 `<release-version>` 替換成要部署的固定版本：
 
 ~~~bash
 export HOMIPLAY_VERSION="<release-version>"
@@ -244,6 +240,8 @@ This page explains how to select, download, and deploy HomiPlay Installers and t
 
 Open the [latest GitHub Release](https://github.com/HomiPlay/HomiPlay/releases/latest) to download the current stable version. Each release tag and asset filename carries its own version. As long as future releases keep the naming convention below, this README does not need to be edited for each new version.
 
+This repository and its GHCR package are public, so GitHub Release assets and the Docker image can be downloaded without a GitHub login or token.
+
 Installer naming convention:
 
 | Installer | Operating system | CPU architecture | Intended device |
@@ -294,22 +292,16 @@ Deployment requirements:
 - An amd64 or arm64 Linux host
 - Permission to run a `privileged` container because HomiPlay Web Server uses iptables/NAT
 - Network access to `ghcr.io`
-- A GitHub classic PAT with at least the `read:packages` scope
-- GitHub account access to the private package
+- The GHCR package is public, so no GitHub login, PAT, or `read:packages` token is required
 
-Log in and pull a fixed version:
+Pull a fixed version directly:
 
 ~~~bash
-read -s GHCR_READ_TOKEN
-printf '%s' "$GHCR_READ_TOKEN" | docker login ghcr.io \
-  -u <GitHub username> --password-stdin
-unset GHCR_READ_TOKEN
-
 export HOMIPLAY_VERSION="<release-version>"
 docker pull "ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}"
 ~~~
 
-Do not store a `write:packages` token on a deployment host. Prefer a fixed version tag for production; do not rely only on the floating `latest` tag.
+The GHCR package is public, so downloading and deploying it does not require a GitHub login or token. Prefer a fixed version tag for production; do not rely only on the floating `latest` tag.
 
 For digest pinning, inspect the registry digest for the selected version:
 
@@ -320,7 +312,7 @@ docker pull "ghcr.io/homiplay/homiplay-webserver@sha256:<verified-index-digest>"
 
 Docker run example:
 
-This example uses the Linux host network, so no `-p` options are needed. Log in to GHCR first and replace `<release-version>` with the fixed version to deploy:
+This example uses the Linux host network, so no `-p` options are needed. Replace `<release-version>` with the fixed version to deploy:
 
 ~~~bash
 export HOMIPLAY_VERSION="<release-version>"
