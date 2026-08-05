@@ -170,13 +170,11 @@ services:
     container_name: homiplay
     restart: unless-stopped
     privileged: true
+    network_mode: host
     environment:
       MGMT_PORT_HTTP: "18081"
       NGINX_PORT_HTTP: "18080"
       NGINX_PORT_HTTPS: "18443"
-    ports:
-      - "18080:18080"
-      - "18443:18443"
     volumes:
       - homiplay-data:/var/lib/homiplay
       - homiplay-logs:/var/log/homiplay
@@ -376,13 +374,11 @@ services:
     container_name: homiplay
     restart: unless-stopped
     privileged: true
+    network_mode: host
     environment:
       MGMT_PORT_HTTP: "18081"
       NGINX_PORT_HTTP: "18080"
       NGINX_PORT_HTTPS: "18443"
-    ports:
-      - "18080:18080"
-      - "18443:18443"
     volumes:
       - homiplay-data:/var/lib/homiplay
       - homiplay-logs:/var/log/homiplay
