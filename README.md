@@ -114,6 +114,51 @@ docker buildx imagetools inspect "ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY
 docker pull "ghcr.io/homiplay/homiplay-webserver@sha256:<verified-index-digest>"
 ~~~
 
+Docker run 範例：
+
+以下範例使用 Linux host network，因此不需要 `-p`；請先完成 GHCR login，並把 `<release-version>` 替換成要部署的固定版本：
+
+~~~bash
+export HOMIPLAY_VERSION="<release-version>"
+
+docker run -d \
+  --name homiplay \
+  --restart unless-stopped \
+  --privileged \
+  --network host \
+  -e MGMT_PORT_HTTP=18081 \
+  -e NGINX_PORT_HTTP=18080 \
+  -e NGINX_PORT_HTTPS=18443 \
+  -v homiplay-data:/var/lib/homiplay \
+  -v homiplay-logs:/var/log/homiplay \
+  -v homiplay-nginx-ssl:/etc/nginx/ssl \
+  "ghcr.io/homiplay/homiplay-webserver:$HOMIPLAY_VERSION"
+~~~
+
+若 image 已經下載到本機並標記為 `homiplay:latest`，最後一行可改為 `homiplay:latest`。正式環境建議使用固定版本 tag，或使用 digest pinning。
+
+`docker run` 參數說明：
+
+| 參數 | 中文說明 |
+| --- | --- |
+| `export HOMIPLAY_VERSION=...` | 設定要部署的 GHCR image 版本；只影響 shell 變數，不會把 credential 寫入 image。 |
+| `docker run` | 建立並啟動一個新的 container。 |
+| `-d` | detached mode：讓 container 在背景執行，並回傳 container ID。 |
+| `--name homiplay` | 將 container 命名為 `homiplay`，方便後續使用 `docker logs`、`docker exec` 與 `docker stop`。 |
+| `--restart unless-stopped` | Docker 或主機重啟後自動啟動；只有手動停止 container 時才不會自動恢復。 |
+| `--privileged` | 提供 container 額外的 kernel capabilities，讓 HomiPlay Web Server 執行 iptables/NAT；只應在可信任主機使用。 |
+| `--network host` | 使用 Linux host network，container 直接使用主機網路，因此不需要 `-p`；Docker Desktop 的 host network 行為可能不同。 |
+| `-e MGMT_PORT_HTTP=18081` | 設定 HomiPlay daemon 的管理 HTTP port。此 port 不應直接公開到外部網路。 |
+| `-e NGINX_PORT_HTTP=18080` | 設定 Nginx HTTP port；通常用來回傳 HTTP redirect 到 HTTPS。 |
+| `-e NGINX_PORT_HTTPS=18443` | 設定 Nginx HTTPS port；外部使用者透過此 port 存取 Web Server。 |
+| `-v homiplay-data:/var/lib/homiplay` | 將 HomiPlay 執行資料與設定持久化到 Docker named volume，重建 container 後仍可保留。 |
+| `-v homiplay-logs:/var/log/homiplay` | 將 HomiPlay daemon 與服務 log 持久化到 Docker named volume。 |
+| `-v homiplay-nginx-ssl:/etc/nginx/ssl` | 將 Nginx certificate 與 SSL 檔案持久化；首次啟動若沒有 certificate，entrypoint 會建立 self-signed certificate。 |
+| `ghcr.io/homiplay/homiplay-webserver:$HOMIPLAY_VERSION` | 要執行的 GHCR image 與固定版本 tag。正式部署不要只依賴 `latest`。 |
+| 行尾的 `\` | Shell 換行符號，不是 Docker 參數；移除換行後仍是同一個 `docker run` 命令。 |
+
+使用 `--network host` 時不要另外加入 `-p`；若使用 Docker Compose 的 bridge network，請改用前面的 Compose 範例與 `ports` 設定。
+
 Docker Compose 範例：
 
 ~~~yaml
@@ -272,6 +317,51 @@ For digest pinning, inspect the registry digest for the selected version:
 docker buildx imagetools inspect "ghcr.io/homiplay/homiplay-webserver:${HOMIPLAY_VERSION}"
 docker pull "ghcr.io/homiplay/homiplay-webserver@sha256:<verified-index-digest>"
 ~~~
+
+Docker run example:
+
+This example uses the Linux host network, so no `-p` options are needed. Log in to GHCR first and replace `<release-version>` with the fixed version to deploy:
+
+~~~bash
+export HOMIPLAY_VERSION="<release-version>"
+
+docker run -d \
+  --name homiplay \
+  --restart unless-stopped \
+  --privileged \
+  --network host \
+  -e MGMT_PORT_HTTP=18081 \
+  -e NGINX_PORT_HTTP=18080 \
+  -e NGINX_PORT_HTTPS=18443 \
+  -v homiplay-data:/var/lib/homiplay \
+  -v homiplay-logs:/var/log/homiplay \
+  -v homiplay-nginx-ssl:/etc/nginx/ssl \
+  "ghcr.io/homiplay/homiplay-webserver:$HOMIPLAY_VERSION"
+~~~
+
+If the image has already been pulled locally and tagged as `homiplay:latest`, the last line can be changed to `homiplay:latest`. For production, use a fixed version tag or pin the image by digest.
+
+`docker run` parameter reference:
+
+| Parameter | English description |
+| --- | --- |
+| `export HOMIPLAY_VERSION=...` | Sets the GHCR image version to deploy; it only affects the shell variable and does not put credentials into the image. |
+| `docker run` | Creates and starts a new container. |
+| `-d` | Detached mode: runs the container in the background and returns its container ID. |
+| `--name homiplay` | Names the container `homiplay`, making `docker logs`, `docker exec`, and `docker stop` easier to use. |
+| `--restart unless-stopped` | Starts the container again after Docker or host restart, unless the container was manually stopped. |
+| `--privileged` | Gives the container additional kernel capabilities so HomiPlay Web Server can use iptables/NAT; use only on a trusted host. |
+| `--network host` | Uses the Linux host network, so the container shares the host network and does not need `-p`; host-network behavior may differ on Docker Desktop. |
+| `-e MGMT_PORT_HTTP=18081` | Sets the HomiPlay daemon management HTTP port. Do not expose this port directly to the public network. |
+| `-e NGINX_PORT_HTTP=18080` | Sets the Nginx HTTP port, normally used to redirect HTTP requests to HTTPS. |
+| `-e NGINX_PORT_HTTPS=18443` | Sets the Nginx HTTPS port used by external clients to access the Web Server. |
+| `-v homiplay-data:/var/lib/homiplay` | Persists HomiPlay runtime data and configuration in a Docker named volume so it survives container recreation. |
+| `-v homiplay-logs:/var/log/homiplay` | Persists HomiPlay daemon and service logs in a Docker named volume. |
+| `-v homiplay-nginx-ssl:/etc/nginx/ssl` | Persists Nginx certificates and SSL files; the entrypoint creates a self-signed certificate on first start when no certificate exists. |
+| `ghcr.io/homiplay/homiplay-webserver:$HOMIPLAY_VERSION` | The GHCR image and fixed version tag to run. Do not rely only on `latest` for production. |
+| The trailing `\` | A shell line-continuation character, not a Docker parameter; removing the line breaks still leaves one `docker run` command. |
+
+When using `--network host`, do not add `-p`. If you use Docker Compose with a bridge network, use the Compose example above and its `ports` settings instead.
 
 Docker Compose example:
 
