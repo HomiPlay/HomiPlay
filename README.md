@@ -157,9 +157,11 @@ docker run -d \
 | `ghcr.io/homiplay/homiplay-webserver:$HOMIPLAY_VERSION` | 要執行的 GHCR image 與固定版本 tag。正式部署不要只依賴 `latest`。 |
 | 行尾的 `\` | Shell 換行符號，不是 Docker 參數；移除換行後仍是同一個 `docker run` 命令。 |
 
-使用 `--network host` 時不要另外加入 `-p`；若使用 Docker Compose 的 bridge network，請改用前面的 Compose 範例與 `ports` 設定。
+使用 `--network host` 時不要另外加入 `-p`；本 README 的 Docker Compose 範例同樣使用 host mode，透過 `network_mode: host`，因此不需要 `ports`。
 
 Docker Compose 範例：
+
+此 Compose 範例使用 host mode；`network_mode: host` 等同於 `docker run --network host`，因此不需要 `ports`。此設定主要適用 Linux host。
 
 ~~~yaml
 services:
@@ -361,9 +363,11 @@ If the image has already been pulled locally and tagged as `homiplay:latest`, th
 | `ghcr.io/homiplay/homiplay-webserver:$HOMIPLAY_VERSION` | The GHCR image and fixed version tag to run. Do not rely only on `latest` for production. |
 | The trailing `\` | A shell line-continuation character, not a Docker parameter; removing the line breaks still leaves one `docker run` command. |
 
-When using `--network host`, do not add `-p`. If you use Docker Compose with a bridge network, use the Compose example above and its `ports` settings instead.
+When using `--network host`, do not add `-p`. The Docker Compose example in this README also uses host mode through `network_mode: host`, so it does not need a `ports` section.
 
 Docker Compose example:
+
+This Compose example uses host mode. `network_mode: host` is equivalent to `docker run --network host`, so no `ports` section is needed. This is intended primarily for Linux hosts.
 
 ~~~yaml
 services:
