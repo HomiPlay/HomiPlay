@@ -184,14 +184,16 @@ volumes:
 
 啟動與驗證：
 
+以下 `<HOST_IP>` 代表部署 HomiPlay Web Server 的主機 IP；主機可以是 NAS、Linux server 或其他 Docker host。
+
 ~~~bash
 docker compose pull
 docker compose up -d
 docker compose ps
 docker compose logs --tail=200 homiplay
 
-curl -I http://<NAS_IP>:18080/
-curl -k -I https://<NAS_IP>:18443/
+curl -I http://<HOST_IP>:18080/
+curl -k -I https://<HOST_IP>:18443/
 docker exec homiplay nginx -t
 docker exec homiplay pgrep -af 'homiplay|nginx'
 ~~~
@@ -384,14 +386,16 @@ volumes:
 
 Start and verify:
 
+`<HOST_IP>` is the IP address of the host running HomiPlay Web Server; this can be a NAS, Linux server, or another Docker host.
+
 ~~~bash
 docker compose pull
 docker compose up -d
 docker compose ps
 docker compose logs --tail=200 homiplay
 
-curl -I http://<NAS_IP>:18080/
-curl -k -I https://<NAS_IP>:18443/
+curl -I http://<HOST_IP>:18080/
+curl -k -I https://<HOST_IP>:18443/
 docker exec homiplay nginx -t
 docker exec homiplay pgrep -af 'homiplay|nginx'
 ~~~
