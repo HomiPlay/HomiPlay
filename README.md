@@ -125,6 +125,7 @@ docker run -d \
   -e MGMT_PORT_HTTP=18081 \
   -e NGINX_PORT_HTTP=18080 \
   -e NGINX_PORT_HTTPS=18443 \
+  -e NGINX_LISTEN_IP=127.0.0.1 \
   -v homiplay-data:/var/lib/homiplay \
   -v homiplay-logs:/var/log/homiplay \
   -v homiplay-nginx-ssl:/etc/nginx/ssl \
@@ -147,6 +148,7 @@ docker run -d \
 | `-e MGMT_PORT_HTTP=18081` | 設定 HomiPlay daemon 的管理 HTTP port。此 port 不應直接公開到外部網路。 |
 | `-e NGINX_PORT_HTTP=18080` | 設定 Nginx HTTP port；通常用來回傳 HTTP redirect 到 HTTPS。 |
 | `-e NGINX_PORT_HTTPS=18443` | 設定 Nginx HTTPS port；外部使用者透過此 port 存取 Web Server。 |
+| `-e NGINX_LISTEN_IP=127.0.0.1` | 設定 Nginx 綁定的 IPv4 位址。建議在 host mode 下改為內網 IP（如 `172.30.1.23`）或 `127.0.0.1` 以避免對外暴露（此時會自動移除 IPv6 `[::]` 監聽）；格式不合法時 container 會啟動失敗。 |
 | `-v homiplay-data:/var/lib/homiplay` | 將 HomiPlay 執行資料與設定持久化到 Docker named volume，重建 container 後仍可保留。 |
 | `-v homiplay-logs:/var/log/homiplay` | 將 HomiPlay daemon 與服務 log 持久化到 Docker named volume。 |
 | `-v homiplay-nginx-ssl:/etc/nginx/ssl` | 將 Nginx certificate 與 SSL 檔案持久化；首次啟動若沒有 certificate，entrypoint 會建立 self-signed certificate。 |
@@ -171,6 +173,8 @@ services:
       MGMT_PORT_HTTP: "18081"
       NGINX_PORT_HTTP: "18080"
       NGINX_PORT_HTTPS: "18443"
+      # Nginx bind IPv4: 0.0.0.0 (all), 127.0.0.1 (local only) or a host IP
+      NGINX_LISTEN_IP: "127.0.0.1"
     volumes:
       - homiplay-data:/var/lib/homiplay
       - homiplay-logs:/var/log/homiplay
@@ -327,6 +331,7 @@ docker run -d \
   -e MGMT_PORT_HTTP=18081 \
   -e NGINX_PORT_HTTP=18080 \
   -e NGINX_PORT_HTTPS=18443 \
+  -e NGINX_LISTEN_IP=127.0.0.1 \
   -v homiplay-data:/var/lib/homiplay \
   -v homiplay-logs:/var/log/homiplay \
   -v homiplay-nginx-ssl:/etc/nginx/ssl \
@@ -349,6 +354,7 @@ If the image has already been pulled locally and tagged as `homiplay:latest`, th
 | `-e MGMT_PORT_HTTP=18081` | Sets the HomiPlay daemon management HTTP port. Do not expose this port directly to the public network. |
 | `-e NGINX_PORT_HTTP=18080` | Sets the Nginx HTTP port, normally used to redirect HTTP requests to HTTPS. |
 | `-e NGINX_PORT_HTTPS=18443` | Sets the Nginx HTTPS port used by external clients to access the Web Server. |
+| `-e NGINX_LISTEN_IP=127.0.0.1` | Sets the IPv4 address Nginx binds to; defaults to `127.0.0.1` (listens on all IPv4 interfaces and keeps IPv6 `[::]`). In host mode, consider setting a LAN IP (e.g., `172.30.1.23`) or `127.0.0.1` to avoid public exposure (which also drops the IPv6 `[::]` listener); the container fails to start if the IPv4 format is invalid. |
 | `-v homiplay-data:/var/lib/homiplay` | Persists HomiPlay runtime data and configuration in a Docker named volume so it survives container recreation. |
 | `-v homiplay-logs:/var/log/homiplay` | Persists HomiPlay daemon and service logs in a Docker named volume. |
 | `-v homiplay-nginx-ssl:/etc/nginx/ssl` | Persists Nginx certificates and SSL files; the entrypoint creates a self-signed certificate on first start when no certificate exists. |
@@ -373,6 +379,8 @@ services:
       MGMT_PORT_HTTP: "18081"
       NGINX_PORT_HTTP: "18080"
       NGINX_PORT_HTTPS: "18443"
+      # Nginx bind IPv4: 0.0.0.0 (all), 127.0.0.1 (local only) or a host IP
+      NGINX_LISTEN_IP: "127.0.0.1"
     volumes:
       - homiplay-data:/var/lib/homiplay
       - homiplay-logs:/var/log/homiplay
